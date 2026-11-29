@@ -3,7 +3,8 @@
 A Firefox extension that replaces the new tab page with a dashboard showing:
 
 - **Team PRs**: open pull requests by your configured teammates, newest first
-- **My PRs**: your own open pull requests
+- **My PRs**: your own open pull requests (a second tab beside Team PRs)
+- **My tickets**: open GitHub issues assigned to you, most recently updated first. If you turn on **Do you use GitHub Projects?** in Settings, each ticket also shows its status from your project boards. That's fetched with GraphQL and needs the *Projects: Read-only* organisation permission on your token.
 - **Top sites**: a row of your frequent and pinned sites, the same ones Firefox's own new tab shows. This uses the `topSites` permission, which Firefox lists as access to browsing history. The data stays on your machine.
 
 Data comes from the GitHub Search API. Results are cached, so new tabs render instantly, and they're refreshed in the background once older than the configured TTL (default 5 minutes).
@@ -13,12 +14,25 @@ Data comes from the GitHub Search API. Results are cached, so new tabs render in
 1. Create a **fine-grained** personal access token (GitHub → Settings → Developer settings → Fine-grained tokens):
    - **Resource owner:** your org
    - **Repository access:** all repositories, or only your team's
-   - **Permissions:** *Pull requests: Read-only* and *Metadata: Read-only*, nothing else
+   - **Permissions:** *Pull requests: Read-only*, *Issues: Read-only* and *Metadata: Read-only*, nothing else
+   - If you use GitHub Projects: also the organisation permission *Projects: Read-only*
    - **Expiration:** 90 days or less
    - Your org may need to approve the token before it works.
-2. Load the extension (see below), open its Settings, then paste the token and your teammates' usernames.
+2. Load the extension (see below), open its Settings, then paste the token and your teammates' usernames. **Test connection** checks the token has the access your enabled features need.
 
-> **Don't use a classic token.** The `repo` scope it needs for private repos grants full *write* access to every repo you can reach. The token is stored unencrypted in the extension's local storage in your Firefox profile; it isn't synced through Firefox Sync. Keeping it read-only and short-lived limits the damage if it leaks.
+> **Prefer a fine-grained token.** The token is stored unencrypted in the extension's local storage in your Firefox profile; it isn't synced through Firefox Sync. Keeping it read-only and short-lived limits the damage if it leaks.
+
+### Classic tokens (supported, not recommended)
+
+A classic token works too, and it's handy for testing because it doesn't need org approval. But for private repos it needs the `repo` scope, which grants full *write* access to every repo you can reach. If you use one, give it a short expiry and swap to a fine-grained token for day-to-day use.
+
+| Feature | Scope |
+| --- | --- |
+| PRs and tickets from public repos | none |
+| PRs and tickets from private repos | `repo` |
+| Project status badges | `read:project` |
+
+If your org uses SAML SSO, authorise the token for it (Settings → Tokens → Configure SSO). Missing scopes don't cause errors: private-repo items or status badges just don't appear.
 
 ## Development
 
@@ -47,3 +61,4 @@ A temporary add-on is removed when Firefox restarts. To keep it installed, sign 
 | `lib/github.js` | GitHub API client and PR search queries |
 | `lib/cache.js` | Cache with a TTL and a cross-tab refresh lock |
 | `lib/settings.js` | Settings persistence |
+| `lib/access.js` | Token access each feature needs, and the Settings connection test |

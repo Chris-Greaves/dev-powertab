@@ -25,13 +25,21 @@
   <div id="banner" class="banner" hidden></div>
 
   <main class="columns">
-    <section class="panel" aria-labelledby="team-heading">
-      <h2 id="team-heading">Team PRs <span class="count" id="team-count"></span></h2>
-      <ul class="pr-list" id="team-list"></ul>
+    <section class="panel" aria-label="Pull requests">
+      <div class="tabs" role="tablist" aria-label="Pull requests">
+        <button id="tab-team" class="tab" type="button" role="tab" aria-selected="true" aria-controls="team-list">
+          Team PRs <span class="count" id="team-count"></span>
+        </button>
+        <button id="tab-mine" class="tab" type="button" role="tab" aria-selected="false" aria-controls="mine-list" tabindex="-1">
+          My PRs <span class="count" id="mine-count"></span>
+        </button>
+      </div>
+      <ul class="pr-list" id="team-list" role="tabpanel" aria-labelledby="tab-team"></ul>
+      <ul class="pr-list" id="mine-list" role="tabpanel" aria-labelledby="tab-mine" hidden></ul>
     </section>
-    <section class="panel" aria-labelledby="mine-heading">
-      <h2 id="mine-heading">My PRs <span class="count" id="mine-count"></span></h2>
-      <ul class="pr-list" id="mine-list"></ul>
+    <section class="panel" aria-labelledby="tickets-heading">
+      <h2 id="tickets-heading">My tickets <span class="count" id="tickets-count"></span></h2>
+      <ul class="pr-list" id="tickets-list"></ul>
     </section>
   </main>
 </body>

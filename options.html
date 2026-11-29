@@ -7,9 +7,20 @@
   <link rel="icon" href="icons/icon.svg">
   <link rel="stylesheet" href="newtab.css">
   <style>
-    main { max-width: 640px; }
+    main { max-width: 760px; }
     form { display: grid; gap: 18px; }
     label { display: grid; gap: 6px; font-weight: 600; }
+    .field { display: grid; gap: 6px; }
+    .field > label { display: block; }
+    #test-status { min-height: 1.4em; }
+    .access { border-collapse: collapse; font-size: 12px; margin-top: 6px; width: 100%; }
+    .access caption { text-align: left; font-weight: 600; font-size: 13px; padding-bottom: 4px; }
+    .access th, .access td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .access th { color: var(--muted); font-weight: 600; }
+    .access td.state { white-space: nowrap; }
+    .access .note { display: block; color: var(--muted); white-space: normal; }
+    .access .active { font-weight: 600; }
+    .warn { color: #9a6700; }
     .hint { font-weight: 400; font-size: 12px; color: var(--muted); }
     input[type="text"], input[type="password"], input[type="number"], textarea {
       font: inherit;
@@ -25,6 +36,10 @@
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     #status { min-height: 1.4em; }
+    .sub-settings { display: grid; gap: 18px; margin: 0; padding: 12px 16px 16px; border: 1px solid var(--border); border-radius: 8px; }
+    .sub-settings[hidden] { display: none; }
+    .sub-settings legend { font-weight: 600; padding: 0 4px; }
+    .sub-settings p { margin: 0; }
     .ok { color: #1a7f37; }
     .err { color: #cf222e; }
   </style>
@@ -34,14 +49,23 @@
   <main>
     <h1>Developer Powertab Settings</h1>
     <form id="form">
-      <label>
-        GitHub personal access token
-        <span class="hint">Use a <strong>fine-grained</strong> token: owned by your org, read-only access to <em>Pull requests</em> and <em>Metadata</em>, with an expiry of 90 days or less. Avoid classic tokens; the <code>repo</code> scope grants full write access. The token is stored unencrypted on this machine.</span>
+      <div class="field">
+        <label for="token">GitHub personal access token</label>
+        <span class="hint">Use a <strong>fine-grained</strong> token owned by your org, read-only, with an expiry of 90 days or less. Classic tokens work but aren't recommended: <code>repo</code> grants full write access. The token is stored unencrypted on this machine.</span>
         <div class="row">
           <input id="token" type="password" autocomplete="off" spellcheck="false" style="flex: 1">
           <button id="test" type="button">Test connection</button>
         </div>
-      </label>
+        <div id="test-status" role="status"></div>
+
+        <table class="access">
+          <caption>Required access <span class="hint">(grows as you turn features on below)</span></caption>
+          <thead>
+            <tr><th>Access</th><th>Used for</th><th>Fine-grained token</th><th>Classic token</th><th>Status</th></tr>
+          </thead>
+          <tbody id="access-rows"></tbody>
+        </table>
+      </div>
 
       <label>
         Teammates
@@ -65,6 +89,28 @@
         <input id="exclude-self" type="checkbox">
         Hide my own PRs from the Team list
       </label>
+
+      <label class="checkbox">
+        <input id="use-projects" type="checkbox">
+        Do you use GitHub Projects?
+      </label>
+
+      <fieldset id="projects-settings" class="sub-settings" hidden>
+        <legend>GitHub Projects</legend>
+        <p class="hint">Tickets will show their status from your project boards. This uses GitHub's GraphQL API, and a fine-grained token also needs the organisation permission <em>Projects: Read-only</em>. Without it, tickets still load but show no status.</p>
+
+        <label>
+          Status field name
+          <span class="hint">The single-select field on your board that holds the ticket's column. GitHub's default is <code>Status</code>.</span>
+          <input id="status-field" type="text" spellcheck="false" placeholder="Status">
+        </label>
+
+        <label>
+          Project name (optional)
+          <span class="hint">Only show status from the board with this exact title. Leave blank to show a badge for every board the ticket is on.</span>
+          <input id="project-name" type="text" spellcheck="false">
+        </label>
+      </fieldset>
 
       <div class="row">
         <button class="primary" type="submit">Save</button>

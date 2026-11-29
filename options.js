@@ -1,13 +1,71 @@
 import { getSettings, saveSettings, parseUsernames } from "./lib/settings.js";
 import { clearCache } from "./lib/cache.js";
-import { getCurrentUser } from "./lib/github.js";
+import { checkAccess, requiredAccess } from "./lib/access.js";
 
 const $ = (id) => document.getElementById(id);
 
-function setStatus(text, kind = "") {
-  const status = $("status");
-  status.textContent = text;
-  status.className = kind;
+// Result of the last "Test connection", kept so the access table can be
+// re-rendered when features are toggled without losing the rows already tested.
+let lastCheck = null;
+
+function setStatus(id, text, kind = "") {
+  $(id).textContent = text;
+  $(id).className = kind;
+}
+
+/** Settings as currently entered in the form (not necessarily saved yet). */
+function formSettings() {
+  return {
+    token: $("token").value.trim(),
+    teammates: parseUsernames($("teammates").value),
+    org: $("org").value.trim(),
+    ttlMinutes: Math.min(120, Math.max(1, Number($("ttl").value) || 5)),
+    excludeSelfFromTeam: $("exclude-self").checked,
+    useProjects: $("use-projects").checked,
+    projectStatusField: $("status-field").value.trim() || "Status",
+    projectName: $("project-name").value.trim(),
+  };
+}
+
+const STATE_TEXT = {
+  ok: ["✓ Granted", "ok"],
+  missing: ["✗ Missing", "err"],
+  unknown: ["? Couldn't check", "warn"],
+};
+
+function renderAccess() {
+  const rows = requiredAccess(formSettings()).map((req) => {
+    const result = lastCheck?.results[req.id];
+    const [text, kind] = result ? STATE_TEXT[result.state] : ["Not tested", "muted"];
+    const td = (content, className = "") => {
+      const cell = document.createElement("td");
+      if (className) cell.className = className;
+      cell.append(content);
+      return cell;
+    };
+    const state = td(text, `state ${kind}`);
+    if (result?.note) {
+      const note = document.createElement("span");
+      note.className = "note";
+      note.textContent = result.note;
+      state.append(note);
+    }
+    const tr = document.createElement("tr");
+    tr.append(
+      td(req.label),
+      td(req.usedFor),
+      td(req.fineGrained, lastCheck?.type === "fine-grained" ? "active" : ""),
+      td(req.classic, lastCheck?.type === "classic" ? "active" : ""),
+      state
+    );
+    return tr;
+  });
+  $("access-rows").replaceChildren(...rows);
+}
+
+function syncProjectsVisibility() {
+  $("projects-settings").hidden = !$("use-projects").checked;
+  renderAccess();
 }
 
 async function load() {
@@ -17,33 +75,58 @@ async function load() {
   $("org").value = s.org;
   $("ttl").value = s.ttlMinutes;
   $("exclude-self").checked = s.excludeSelfFromTeam;
+  $("use-projects").checked = s.useProjects;
+  $("status-field").value = s.projectStatusField;
+  $("project-name").value = s.projectName;
+  syncProjectsVisibility();
+}
+
+$("use-projects").addEventListener("change", syncProjectsVisibility);
+
+// A different token or org invalidates the last test.
+for (const id of ["token", "org"]) {
+  $(id).addEventListener("input", () => {
+    if (!lastCheck) return;
+    lastCheck = null;
+    setStatus("test-status", "");
+    renderAccess();
+  });
 }
 
 $("test").addEventListener("click", async () => {
-  const token = $("token").value.trim();
-  if (!token) return setStatus("Enter a token first.", "err");
-  setStatus("Testing…");
+  const settings = formSettings();
+  if (!settings.token) return setStatus("test-status", "Enter a token first.", "err");
+  setStatus("test-status", "Testing…");
+  $("test").disabled = true;
   try {
-    const user = await getCurrentUser(token);
-    setStatus(`✓ Connected as ${user.login}`, "ok");
+    lastCheck = await checkAccess(settings.token, settings);
+    const states = Object.values(lastCheck.results).map((r) => r.state);
+    const missingCount = states.filter((s) => s === "missing").length;
+    const unknownCount = states.filter((s) => s === "unknown").length;
+
+    const parts = [`Connected as ${lastCheck.login} (${lastCheck.type} token).`];
+    if (lastCheck.scopes) parts.push(`Scopes: ${lastCheck.scopes.join(", ") || "none"}.`);
+    if (lastCheck.testedAgainst) parts.push(`Tested against ${lastCheck.testedAgainst}.`);
+    if (missingCount) parts.push(`${missingCount} required permission${missingCount === 1 ? " is" : "s are"} missing.`);
+    else if (unknownCount) parts.push("Some permissions couldn't be checked.");
+    else parts.push("Everything required is granted.");
+
+    setStatus("test-status", `${missingCount ? "⚠" : "✓"} ${parts.join(" ")}`, missingCount ? "err" : "ok");
   } catch (err) {
-    setStatus(err.message, "err");
+    lastCheck = null;
+    setStatus("test-status", err.message, "err");
+  } finally {
+    $("test").disabled = false;
+    renderAccess();
   }
 });
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const ttl = Math.min(120, Math.max(1, Number($("ttl").value) || 5));
-  await saveSettings({
-    token: $("token").value.trim(),
-    teammates: parseUsernames($("teammates").value),
-    org: $("org").value.trim(),
-    ttlMinutes: ttl,
-    excludeSelfFromTeam: $("exclude-self").checked,
-  });
+  await saveSettings(formSettings());
   await clearCache();
   await load(); // show normalised values
-  setStatus("Saved. Open a new tab to see your dashboard.", "ok");
+  setStatus("status", "Saved. Open a new tab to see your dashboard.", "ok");
 });
 
 load();

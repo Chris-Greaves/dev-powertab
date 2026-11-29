@@ -7,7 +7,7 @@ import {
   releaseRefreshLock,
   CACHE_STORAGE_KEY,
 } from "./lib/cache.js";
-import { getCurrentUser, getMyPRs, getTeamPRs } from "./lib/github.js";
+import { getCurrentUser, getMyPRs, getTeamPRs, getMyTickets, getMyTicketsWithStatus } from "./lib/github.js";
 import { safeGitHubUrl, safeAvatarUrl, repoUrl } from "./lib/safe-url.js";
 
 const $ = (id) => document.getElementById(id);
@@ -69,20 +69,35 @@ function labelBadge({ name, color }) {
   );
 }
 
+/** A ticket's column on a GitHub Projects board, coloured like the board shows it. */
+function statusBadge({ project, name, color }) {
+  const badge = labelBadge({ name, color });
+  badge.classList.add("status");
+  if (project) badge.title = project;
+  return badge;
+}
+
 /** A link if the URL passed validation, otherwise plain text. */
 function linkOrText(href, text) {
   return href ? el("a", { href }, text) : el("span", {}, text);
 }
 
-function prItem(pr) {
-  const created = new Date(pr.createdAt);
+/**
+ * One row for a PR or a ticket. PRs show the author's avatar and when they were
+ * opened; tickets are all assigned to you, so they skip the avatar and show
+ * when they were last updated instead.
+ */
+function itemRow(pr, { ticket = false } = {}) {
+  const timeField = ticket ? pr.updatedAt : pr.createdAt;
   const avatar = safeAvatarUrl(pr.avatar);
   return el(
     "li",
-    { className: "pr" },
-    avatar
-      ? el("img", { className: "avatar", src: avatar, alt: pr.author, title: pr.author, loading: "lazy" })
-      : el("span", { className: "avatar" }),
+    { className: ticket ? "pr no-avatar" : "pr" },
+    ticket
+      ? null
+      : avatar
+        ? el("img", { className: "avatar", src: avatar, alt: pr.author, title: pr.author, loading: "lazy" })
+        : el("span", { className: "avatar" }),
     el(
       "div",
       {},
@@ -90,14 +105,15 @@ function prItem(pr) {
         "div",
         { className: "pr-title" },
         linkOrText(safeGitHubUrl(pr.url), pr.title),
-        pr.draft && el("span", { className: "badge" }, "Draft")
+        pr.draft && el("span", { className: "badge" }, "Draft"),
+        ...(pr.statuses || []).map(statusBadge)
       ),
       el(
         "div",
         { className: "pr-meta" },
         linkOrText(repoUrl(pr.repo), pr.repo),
-        ` #${pr.number} · ${pr.author} · `,
-        el("time", { datetime: pr.createdAt, title: created.toLocaleString() }, relativeTime(pr.createdAt)),
+        ticket ? ` #${pr.number} · updated ` : ` #${pr.number} · ${pr.author} · `,
+        el("time", { datetime: timeField, title: new Date(timeField).toLocaleString() }, relativeTime(timeField)),
         pr.comments ? ` · 💬 ${pr.comments}` : ""
       ),
       pr.labels.length ? el("div", { className: "labels" }, ...pr.labels.map(labelBadge)) : null
@@ -111,16 +127,26 @@ function renderList(listId, countId, allPrs, emptyText) {
   const hiddenNote = hidden ? ` (${hidden} draft${hidden === 1 ? "" : "s"} hidden)` : "";
 
   $(listId).replaceChildren(
-    ...(prs.length ? prs.map(prItem) : [el("li", { className: "empty" }, emptyText + hiddenNote)])
+    ...(prs.length ? prs.map((pr) => itemRow(pr)) : [el("li", { className: "empty" }, emptyText + hiddenNote)])
   );
   $(countId).textContent = String(prs.length);
   $(countId).title = hidden ? `${hidden} hidden draft${hidden === 1 ? "" : "s"}` : "";
+}
+
+function renderTickets(tickets) {
+  $("tickets-list").replaceChildren(
+    ...(tickets.length
+      ? tickets.map((t) => itemRow(t, { ticket: true }))
+      : [el("li", { className: "empty" }, "No open issues assigned to you.")])
+  );
+  $("tickets-count").textContent = String(tickets.length);
 }
 
 function renderPlaceholder(text) {
   for (const [listId, countId] of [
     ["team-list", "team-count"],
     ["mine-list", "mine-count"],
+    ["tickets-list", "tickets-count"],
   ]) {
     $(listId).replaceChildren(el("li", { className: "empty" }, text));
     $(countId).textContent = "";
@@ -134,6 +160,7 @@ function renderData(data, settings) {
     : "No teammates configured yet. Add some in Settings.";
   renderList("team-list", "team-count", data.team, teamEmpty);
   renderList("mine-list", "mine-count", data.mine, "You have no open PRs.");
+  renderTickets(data.tickets ?? []);
 }
 
 function renderUpdated() {
@@ -168,11 +195,17 @@ async function fetchAll(settings) {
     ? settings.teammates.filter((u) => u.toLowerCase() !== me.login.toLowerCase())
     : settings.teammates;
 
-  const [mine, team] = await Promise.all([
+  const [mine, team, tickets] = await Promise.all([
     getMyPRs(settings.token),
     getTeamPRs(teammates, settings.token, { org: settings.org }),
+    settings.useProjects
+      ? getMyTicketsWithStatus(settings.token, {
+          statusField: settings.projectStatusField,
+          projectName: settings.projectName,
+        })
+      : getMyTickets(settings.token),
   ]);
-  return { login: me.login, mine, team };
+  return { login: me.login, mine, team, tickets };
 }
 
 async function refresh(settings, { force = false } = {}) {
@@ -191,6 +224,31 @@ async function refresh(settings, { force = false } = {}) {
   } finally {
     await releaseRefreshLock();
     button.disabled = false;
+  }
+}
+
+// ---------- tabs ----------
+
+/** Team PRs / My PRs tabs. Always opens on Team PRs; switching is purely local. */
+function setupTabs() {
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const select = (tab) => {
+    for (const t of tabs) {
+      const selected = t === tab;
+      t.setAttribute("aria-selected", String(selected));
+      t.tabIndex = selected ? 0 : -1;
+      $(t.getAttribute("aria-controls")).hidden = !selected;
+    }
+  };
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => select(tab));
+    tab.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const step = e.key === "ArrowRight" ? 1 : -1;
+      const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+      select(next);
+      next.focus();
+    });
   }
 }
 
@@ -246,6 +304,7 @@ async function main() {
   const settings = await getSettings();
 
   $("open-settings").addEventListener("click", () => browser.runtime.openOptionsPage());
+  setupTabs();
   renderTopSites(); // independent of GitHub config; not awaited so PRs render in parallel
 
   if (!settings.token) {
@@ -295,7 +354,10 @@ async function main() {
 
   setInterval(renderUpdated, 60_000);
 
-  if (isStale(cached, settings.ttlMinutes)) await refresh(settings, { force: !cached });
+  // Caches written before tickets existed have no `tickets` key; refresh those straight away.
+  if (isStale(cached, settings.ttlMinutes) || !cached?.data?.tickets) {
+    await refresh(settings, { force: !cached });
+  }
 }
 
 main();
