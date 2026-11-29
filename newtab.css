@@ -121,6 +121,27 @@ button:disabled { opacity: 0.6; cursor: progress; }
 }
 .banner.error { border-color: var(--error-border); background: var(--error-bg); }
 
+/* At a glance: a row of headline numbers above the lists. */
+.glance {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.glance[hidden] { display: none; }
+.widget {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.widget-label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.widget-value { font-size: 28px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.widget-change { font-size: 12px; }
+/* More PRs isn't good or bad, so the direction uses the accent, not green/red. */
+.widget-change.up { color: var(--link); font-weight: 600; }
+.widget-change.down { color: var(--muted); font-weight: 600; }
+
 /* PRs on the left (wider), tickets on the right; stacked on narrow screens. */
 .columns {
   display: grid;
@@ -204,6 +225,9 @@ button:disabled { opacity: 0.6; cursor: progress; }
   color: var(--muted);
 }
 .badge.status { font-weight: 600; }
+/* New since you last looked: an accent bar on the row and a filled badge. */
+.pr-list li.pr.new { box-shadow: inset 3px 0 0 var(--accent); }
+.badge.new { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600; }
 .labels { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
 .labels .badge { margin-left: 0; }
 

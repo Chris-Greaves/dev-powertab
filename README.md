@@ -2,6 +2,7 @@
 
 A Firefox extension that replaces the new tab page with a dashboard showing:
 
+- **At a glance**: headline counts for Team PRs and My tickets, with how much each has gone up or down since you last looked at a new tab (hover for how many are new and how many have gone). The new ones are marked **New** in the lists
 - **Team PRs**: open pull requests by your configured teammates, newest first
 - **My PRs**: your own open pull requests (a second tab beside Team PRs)
 - **My tickets**: open GitHub issues assigned to you, most recently updated first. If you turn on **Do you use GitHub Projects?** in Settings, each ticket also shows its status from your project boards. That's fetched with GraphQL and needs the *Projects: Read-only* organisation permission on your token.
@@ -61,4 +62,5 @@ A temporary add-on is removed when Firefox restarts. To keep it installed, sign 
 | `lib/github.js` | GitHub API client and PR search queries |
 | `lib/cache.js` | Cache with a TTL and a cross-tab refresh lock |
 | `lib/settings.js` | Settings persistence |
+| `lib/glance.js` | "At a glance" widgets and the "since you last looked" snapshot |
 | `lib/access.js` | Token access each feature needs, and the Settings connection test |

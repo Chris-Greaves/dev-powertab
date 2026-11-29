@@ -1,6 +1,7 @@
 import { getSettings, saveSettings, parseUsernames } from "./lib/settings.js";
 import { clearCache } from "./lib/cache.js";
 import { checkAccess, requiredAccess } from "./lib/access.js";
+import { clearSeen } from "./lib/glance.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -125,6 +126,7 @@ $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   await saveSettings(formSettings());
   await clearCache();
+  await clearSeen();
   await load(); // show normalised values
   setStatus("status", "Saved. Open a new tab to see your dashboard.", "ok");
 });

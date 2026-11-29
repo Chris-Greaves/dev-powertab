@@ -8,6 +8,7 @@ import {
   CACHE_STORAGE_KEY,
 } from "./lib/cache.js";
 import { getCurrentUser, getMyPRs, getTeamPRs, getMyTickets, getMyTicketsWithStatus } from "./lib/github.js";
+import { WIDGETS, compare, readSeen, writeSeen } from "./lib/glance.js";
 import { safeGitHubUrl, safeAvatarUrl, repoUrl } from "./lib/safe-url.js";
 
 const $ = (id) => document.getElementById(id);
@@ -15,6 +16,9 @@ const $ = (id) => document.getElementById(id);
 let lastFetchedAt = null;
 let currentData = null; // last data rendered, re-filtered locally when toggles change
 let hideDrafts = false;
+// What the previous new tab showed. Loaded once, so this tab keeps showing the
+// change even after it records its own view for the next tab.
+let seenBaseline = null;
 
 // UI preferences live under their own key, so changing them never touches
 // settings (which would reload the page and clear the cache) or the API.
@@ -87,12 +91,12 @@ function linkOrText(href, text) {
  * opened; tickets are all assigned to you, so they skip the avatar and show
  * when they were last updated instead.
  */
-function itemRow(pr, { ticket = false } = {}) {
+function itemRow(pr, { ticket = false, isNew = false } = {}) {
   const timeField = ticket ? pr.updatedAt : pr.createdAt;
   const avatar = safeAvatarUrl(pr.avatar);
   return el(
     "li",
-    { className: ticket ? "pr no-avatar" : "pr" },
+    { className: ["pr", ticket && "no-avatar", isNew && "new"].filter(Boolean).join(" ") },
     ticket
       ? null
       : avatar
@@ -105,6 +109,7 @@ function itemRow(pr, { ticket = false } = {}) {
         "div",
         { className: "pr-title" },
         linkOrText(safeGitHubUrl(pr.url), pr.title),
+        isNew && el("span", { className: "badge new", title: "New since you last looked" }, "New"),
         pr.draft && el("span", { className: "badge" }, "Draft"),
         ...(pr.statuses || []).map(statusBadge)
       ),
@@ -121,25 +126,83 @@ function itemRow(pr, { ticket = false } = {}) {
   );
 }
 
-function renderList(listId, countId, allPrs, emptyText) {
+/**
+ * Tells whether an item wasn't on screen last time, for a list that has a glance
+ * widget. Nothing is new on a first look, or for lists without a widget.
+ */
+function newChecker(widgetId) {
+  const ids = seenBaseline?.widgets?.[widgetId];
+  if (!Array.isArray(ids)) return () => false;
+  const seen = new Set(ids);
+  return (item) => !seen.has(item.id);
+}
+
+function renderList(listId, countId, allPrs, emptyText, widgetId) {
+  const isNew = newChecker(widgetId);
   const prs = hideDrafts ? allPrs.filter((pr) => !pr.draft) : allPrs;
   const hidden = allPrs.length - prs.length;
   const hiddenNote = hidden ? ` (${hidden} draft${hidden === 1 ? "" : "s"} hidden)` : "";
 
   $(listId).replaceChildren(
-    ...(prs.length ? prs.map((pr) => itemRow(pr)) : [el("li", { className: "empty" }, emptyText + hiddenNote)])
+    ...(prs.length ? prs.map((pr) => itemRow(pr, { isNew: isNew(pr) })) : [el("li", { className: "empty" }, emptyText + hiddenNote)])
   );
   $(countId).textContent = String(prs.length);
   $(countId).title = hidden ? `${hidden} hidden draft${hidden === 1 ? "" : "s"}` : "";
 }
 
 function renderTickets(tickets) {
+  const isNew = newChecker("tickets");
   $("tickets-list").replaceChildren(
     ...(tickets.length
-      ? tickets.map((t) => itemRow(t, { ticket: true }))
+      ? tickets.map((t) => itemRow(t, { ticket: true, isNew: isNew(t) }))
       : [el("li", { className: "empty" }, "No open issues assigned to you.")])
   );
   $("tickets-count").textContent = String(tickets.length);
+}
+
+// ---------- at a glance ----------
+
+const SEEN_AFTER_MS = 3000;
+let seenTimer = null;
+
+function changeLine(change, seenAt) {
+  if (!change) return el("div", { className: "widget-change muted" }, "First look");
+  const { added, removed, net } = change;
+  const since = `since ${new Date(seenAt).toLocaleString()}`;
+  const title = `${added} new, ${removed} gone ${since}`;
+  if (!net) {
+    return el("div", { className: "widget-change muted", title }, added ? "No net change" : "No change since last look");
+  }
+  return el(
+    "div",
+    { className: `widget-change ${net > 0 ? "up" : "down"}`, title },
+    `${net > 0 ? "▲" : "▼"} ${Math.abs(net)} since last look`
+  );
+}
+
+/** One tile per widget. Without data (loading), shows a dash and no change. */
+function renderGlance(data) {
+  const tiles = WIDGETS.map((w) => {
+    const all = data ? w.items(data) : null;
+    const visible = all && hideDrafts ? all.filter((item) => !item.draft) : all;
+    const change = all ? compare(seenBaseline?.widgets?.[w.id], visible, all) : null;
+    return el(
+      "div",
+      { className: "widget" },
+      el("div", { className: "widget-label" }, w.label),
+      el("div", { className: "widget-value" }, visible ? String(visible.length) : "–"),
+      all ? changeLine(change, seenBaseline?.at) : null
+    );
+  });
+  $("glance").replaceChildren(...tiles);
+}
+
+/** Record what's on screen once it's been visible for a moment, for the next tab to compare against. */
+function markSeenSoon() {
+  clearTimeout(seenTimer);
+  if (!currentData || document.visibilityState !== "visible") return;
+  const data = currentData;
+  seenTimer = setTimeout(() => writeSeen(data).catch(console.error), SEEN_AFTER_MS);
 }
 
 function renderPlaceholder(text) {
@@ -158,9 +221,11 @@ function renderData(data, settings) {
   const teamEmpty = settings.teammates.length
     ? "No open PRs from your team."
     : "No teammates configured yet. Add some in Settings.";
-  renderList("team-list", "team-count", data.team, teamEmpty);
+  renderList("team-list", "team-count", data.team, teamEmpty, "team");
   renderList("mine-list", "mine-count", data.mine, "You have no open PRs.");
   renderTickets(data.tickets ?? []);
+  renderGlance(data);
+  markSeenSoon();
 }
 
 function renderUpdated() {
@@ -309,6 +374,7 @@ async function main() {
 
   if (!settings.token) {
     renderPlaceholder("Not configured.");
+    $("glance").hidden = true;
     showBanner(["Add a GitHub personal access token to get started. ", settingsLink()]);
     $("refresh").disabled = true;
     $("hide-drafts").disabled = true;
@@ -343,6 +409,9 @@ async function main() {
     if (changes.settings) location.reload();
   });
 
+  document.addEventListener("visibilitychange", markSeenSoon);
+  seenBaseline = await readSeen();
+
   const cached = await readCache();
   if (cached) {
     lastFetchedAt = cached.fetchedAt;
@@ -350,6 +419,7 @@ async function main() {
     renderUpdated();
   } else {
     renderPlaceholder("Loading…");
+    renderGlance(null);
   }
 
   setInterval(renderUpdated, 60_000);
