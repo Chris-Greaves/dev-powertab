@@ -1,0 +1,190 @@
+:root {
+  --bg: #f6f8fa;
+  --panel: #ffffff;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --muted: #656d76;
+  --link: #0969da;
+  --accent: #2f6feb;
+  --hover: #f3f4f6;
+  --warn-bg: #fff8c5;
+  --warn-border: #d4a72c;
+  --error-bg: #ffebe9;
+  --error-border: #ff8182;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8d96a0;
+    --link: #4493f8;
+    --accent: #2f6feb;
+    --hover: #1f242c;
+    --warn-bg: #2e2a1a;
+    --warn-border: #9e6a03;
+    --error-bg: #2d1416;
+    --error-border: #da3633;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 24px 32px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.muted { color: var(--muted); }
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+button:hover { background: var(--hover); }
+button:disabled { opacity: 0.6; cursor: progress; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.topbar h1 { font-size: 20px; margin: 0; }
+.topbar-actions { display: flex; align-items: center; gap: 8px; }
+.toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }
+
+.top-sites-heading { text-align: center; }
+.top-sites {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.top-sites[hidden] { display: none; }
+.site {
+  width: 96px;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+.site:hover { background: var(--panel); text-decoration: none; }
+.site-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.site-icon img { width: 32px; height: 32px; }
+.site-name {
+  font-size: 12px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.banner {
+  border: 1px solid var(--warn-border);
+  background: var(--warn-bg);
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+.banner.error { border-color: var(--error-border); background: var(--error-bg); }
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.panel h2 {
+  font-size: 15px;
+  margin: 0;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.count {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--hover);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.pr-list { list-style: none; margin: 0; padding: 0; }
+.pr-list li.pr {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.pr-list li.pr:last-child { border-bottom: none; }
+.pr-list li.pr:hover { background: var(--hover); }
+.pr-list li.empty { padding: 16px; color: var(--muted); }
+
+.avatar { width: 28px; height: 28px; border-radius: 50%; }
+
+.pr-title { font-weight: 600; overflow-wrap: anywhere; }
+.pr-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.pr-meta a { color: var(--muted); }
+
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+  padding: 0 7px;
+  border-radius: 10px;
+  margin-left: 6px;
+  vertical-align: 1px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.labels { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+.labels .badge { margin-left: 0; }
+
+@media (max-width: 600px) {
+  body { padding: 16px; }
+  .columns { grid-template-columns: 1fr; }
+}

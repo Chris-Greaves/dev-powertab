@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Developer Powertab Settings</title>
+  <link rel="icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="newtab.css">
+  <style>
+    main { max-width: 640px; }
+    form { display: grid; gap: 18px; }
+    label { display: grid; gap: 6px; font-weight: 600; }
+    .hint { font-weight: 400; font-size: 12px; color: var(--muted); }
+    input[type="text"], input[type="password"], input[type="number"], textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      width: 100%;
+    }
+    textarea { min-height: 120px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .checkbox { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    #status { min-height: 1.4em; }
+    .ok { color: #1a7f37; }
+    .err { color: #cf222e; }
+  </style>
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Developer Powertab Settings</h1>
+    <form id="form">
+      <label>
+        GitHub personal access token
+        <span class="hint">Use a <strong>fine-grained</strong> token: owned by your org, read-only access to <em>Pull requests</em> and <em>Metadata</em>, with an expiry of 90 days or less. Avoid classic tokens; the <code>repo</code> scope grants full write access. The token is stored unencrypted on this machine.</span>
+        <div class="row">
+          <input id="token" type="password" autocomplete="off" spellcheck="false" style="flex: 1">
+          <button id="test" type="button">Test connection</button>
+        </div>
+      </label>
+
+      <label>
+        Teammates
+        <span class="hint">GitHub usernames, one per line or comma-separated.</span>
+        <textarea id="teammates" spellcheck="false"></textarea>
+      </label>
+
+      <label>
+        Organisation filter (optional)
+        <span class="hint">Only show team PRs in repos owned by this org, e.g. <code>my-org</code>.</span>
+        <input id="org" type="text" spellcheck="false">
+      </label>
+
+      <label>
+        Refresh after (minutes)
+        <span class="hint">Cached results are shown immediately; new data is fetched once they're older than this.</span>
+        <input id="ttl" type="number" min="1" max="120" step="1" style="max-width: 120px">
+      </label>
+
+      <label class="checkbox">
+        <input id="exclude-self" type="checkbox">
+        Hide my own PRs from the Team list
+      </label>
+
+      <div class="row">
+        <button class="primary" type="submit">Save</button>
+        <span id="status"></span>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

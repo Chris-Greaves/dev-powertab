@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Tab</title>
+  <link rel="icon" href="icons/icon.svg">
+  <link rel="stylesheet" href="newtab.css">
+  <script type="module" src="newtab.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <h1>Developer Powertab</h1>
+    <div class="topbar-actions">
+      <span id="updated" class="muted"></span>
+      <label class="toggle"><input id="hide-drafts" type="checkbox"> Hide drafts</label>
+      <button id="refresh" type="button" title="Refresh now">↻ Refresh</button>
+      <button id="open-settings" type="button" title="Settings">⚙ Settings</button>
+    </div>
+  </header>
+
+  <h3 class="top-sites-heading">Top sites</h3>
+  <nav id="top-sites" class="top-sites" aria-label="Frequently visited sites" hidden></nav>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <main class="columns">
+    <section class="panel" aria-labelledby="team-heading">
+      <h2 id="team-heading">Team PRs <span class="count" id="team-count"></span></h2>
+      <ul class="pr-list" id="team-list"></ul>
+    </section>
+    <section class="panel" aria-labelledby="mine-heading">
+      <h2 id="mine-heading">My PRs <span class="count" id="mine-count"></span></h2>
+      <ul class="pr-list" id="mine-list"></ul>
+    </section>
+  </main>
+</body>
+</html>

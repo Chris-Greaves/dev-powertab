@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Developer Powertab",
+  "version": "0.1.0",
+  "description": "A developer new tab page: your team's open GitHub pull requests, your own PRs and your top sites.",
+  "icons": {
+    "48": "icons/icon.svg",
+    "96": "icons/icon.svg"
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "permissions": ["storage", "topSites"],
+  "host_permissions": ["https://api.github.com/*"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "developer-powertab@local",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  }
+}
