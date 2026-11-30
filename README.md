@@ -1,5 +1,7 @@
 # Developer Powertab (Firefox new tab)
 
+[![AI:W WRITE](https://img.shields.io/badge/AI-WRITE-grey?style=flat&logoSize=auto&labelColor=13171f)](https://0rwx.com)
+
 A Firefox extension that replaces the new tab page with a dashboard showing:
 
 - **At a glance**: headline counts for Team PRs and My tickets, with how much each has gone up or down since you last looked at a new tab (hover for how many are new and how many have gone). The new ones are marked **New** in the lists
