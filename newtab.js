@@ -181,8 +181,8 @@ function changeLine(change, seenAt) {
 }
 
 /** One tile per widget. Without data (loading), shows a dash and no change. */
-function renderGlance(data) {
-  const tiles = WIDGETS.map((w) => {
+function renderGlance(data, settings) {
+  const tiles = WIDGETS.filter((w) => !w.when || w.when(settings)).map((w) => {
     const all = data ? w.items(data) : null;
     const visible = all && hideDrafts ? all.filter((item) => !item.draft) : all;
     const change = all ? compare(seenBaseline?.widgets?.[w.id], visible, all) : null;
@@ -211,20 +211,24 @@ function renderPlaceholder(text) {
     ["mine-list", "mine-count"],
     ["tickets-list", "tickets-count"],
   ]) {
-    $(listId).replaceChildren(el("li", { className: "empty" }, text));
+    const list = $(listId);
+    if (!list) continue; // team-list/team-count are removed entirely when not part of a team
+    list.replaceChildren(el("li", { className: "empty" }, text));
     $(countId).textContent = "";
   }
 }
 
 function renderData(data, settings) {
   currentData = data;
-  const teamEmpty = settings.teammates.length
-    ? "No open PRs from your team."
-    : "No teammates configured yet. Add some in Settings.";
-  renderList("team-list", "team-count", data.team, teamEmpty, "team");
+  if (settings.isPartOfTeam) {
+    const teamEmpty = settings.teammates.length
+      ? "No open PRs from your team."
+      : "No teammates configured yet. Add some in Settings.";
+    renderList("team-list", "team-count", data.team, teamEmpty, "team");
+  }
   renderList("mine-list", "mine-count", data.mine, "You have no open PRs.");
   renderTickets(data.tickets ?? []);
-  renderGlance(data);
+  renderGlance(data, settings);
   markSeenSoon();
 }
 
@@ -262,7 +266,7 @@ async function fetchAll(settings) {
 
   const [mine, team, tickets] = await Promise.all([
     getMyPRs(settings.token),
-    getTeamPRs(teammates, settings.token, { org: settings.org }),
+    settings.isPartOfTeam ? getTeamPRs(teammates, settings.token, { org: settings.org }) : Promise.resolve([]),
     settings.useProjects
       ? getMyTicketsWithStatus(settings.token, {
           statusField: settings.projectStatusField,
@@ -368,6 +372,14 @@ async function renderTopSites() {
 async function main() {
   const settings = await getSettings();
 
+  if (!settings.isPartOfTeam) {
+    $("tab-team")?.remove();
+    $("team-list")?.remove();
+    $("tab-mine").setAttribute("aria-selected", "true");
+    $("tab-mine").tabIndex = 0;
+    $("mine-list").hidden = false;
+  }
+
   $("open-settings").addEventListener("click", () => browser.runtime.openOptionsPage());
   setupTabs();
   renderTopSites(); // independent of GitHub config; not awaited so PRs render in parallel
@@ -419,7 +431,7 @@ async function main() {
     renderUpdated();
   } else {
     renderPlaceholder("Loading…");
-    renderGlance(null);
+    renderGlance(null, settings);
   }
 
   setInterval(renderUpdated, 60_000);

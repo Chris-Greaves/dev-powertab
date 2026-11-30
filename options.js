@@ -18,6 +18,7 @@ function setStatus(id, text, kind = "") {
 function formSettings() {
   return {
     token: $("token").value.trim(),
+    isPartOfTeam: $("is-part-of-team").checked,
     teammates: parseUsernames($("teammates").value),
     org: $("org").value.trim(),
     ttlMinutes: Math.min(120, Math.max(1, Number($("ttl").value) || 5)),
@@ -69,9 +70,15 @@ function syncProjectsVisibility() {
   renderAccess();
 }
 
+function syncTeamVisibility() {
+  $("team-settings").hidden = !$("is-part-of-team").checked;
+  renderAccess();
+}
+
 async function load() {
   const s = await getSettings();
   $("token").value = s.token;
+  $("is-part-of-team").checked = s.isPartOfTeam;
   $("teammates").value = s.teammates.join("\n");
   $("org").value = s.org;
   $("ttl").value = s.ttlMinutes;
@@ -79,9 +86,11 @@ async function load() {
   $("use-projects").checked = s.useProjects;
   $("status-field").value = s.projectStatusField;
   $("project-name").value = s.projectName;
+  syncTeamVisibility();
   syncProjectsVisibility();
 }
 
+$("is-part-of-team").addEventListener("change", syncTeamVisibility);
 $("use-projects").addEventListener("change", syncProjectsVisibility);
 
 // A different token or org invalidates the last test.
