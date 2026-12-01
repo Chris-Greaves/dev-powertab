@@ -236,7 +236,7 @@ function renderData(data, settings) {
       : "No teammates configured yet. Add some in Settings.";
     renderList("team-list", "team-count", data.team, teamEmpty, "team");
   }
-  renderList("mine-list", "mine-count", data.mine, "You have no open PRs.");
+  renderList("mine-list", "mine-count", data.mine, "You have no open PRs.", "mine");
   renderList("mentioned-list", "mentioned-count", data.mentioned, "No open PRs mention you.");
   renderIssues("assigned-list", "assigned-count", data.assigned ?? [], "No open issues assigned to you.", "assigned");
   renderIssues("created-list", "created-count", data.created ?? [], "No open issues created by you.");
