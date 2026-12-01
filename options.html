@@ -67,6 +67,12 @@
         </table>
       </div>
 
+      <label>
+        Refresh after (minutes)
+        <span class="hint">Cached results are shown immediately; new data is fetched once they're older than this.</span>
+        <input id="ttl" type="number" min="1" max="120" step="1" style="max-width: 120px">
+      </label>
+
       <label class="checkbox">
         <input id="is-part-of-team" type="checkbox">
         Are you part of a team?
@@ -92,12 +98,6 @@
           Hide my own PRs from the Team list
         </label>
       </fieldset>
-
-      <label>
-        Refresh after (minutes)
-        <span class="hint">Cached results are shown immediately; new data is fetched once they're older than this.</span>
-        <input id="ttl" type="number" min="1" max="120" step="1" style="max-width: 120px">
-      </label>
 
       <label class="checkbox">
         <input id="use-projects" type="checkbox">
