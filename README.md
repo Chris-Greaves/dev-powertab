@@ -11,6 +11,8 @@ A browser extension (Firefox, Chrome and Edge) that replaces the new tab page wi
 
 Data comes from the GitHub Search API. Results are cached, so new tabs render instantly, and they're refreshed in the background once older than the configured TTL (default 5 minutes).
 
+See [PRIVACY.md](./PRIVACY.md) for what data the extension accesses and where it goes.
+
 ## Setup
 
 1. Create a **fine-grained** personal access token (GitHub → Settings → Developer settings → Fine-grained tokens):
