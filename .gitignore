@@ -2,3 +2,5 @@ web-ext-artifacts/
 .DS_Store
 node_modules/
 .VERSION
+tmp/
+.amo-upload-uuid
