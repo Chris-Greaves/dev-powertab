@@ -7,7 +7,14 @@ import {
   releaseRefreshLock,
   CACHE_STORAGE_KEY,
 } from "./lib/cache.js";
-import { getCurrentUser, getMyPRs, getMentionedPRs, getTeamPRs, getMyTickets, getMyTicketsWithStatus } from "./lib/github.js";
+import {
+  getCurrentUser,
+  getMyPRs,
+  getMentionedPRs,
+  getTeamPRs,
+  searchOpenIssues,
+  getIssuesWithStatus,
+} from "./lib/github.js";
 import { WIDGETS, compare, readSeen, writeSeen } from "./lib/glance.js";
 import { safeGitHubUrl, safeAvatarUrl, repoUrl } from "./lib/safe-url.js";
 
@@ -150,14 +157,14 @@ function renderList(listId, countId, allPrs, emptyText, widgetId) {
   $(countId).title = hidden ? `${hidden} hidden draft${hidden === 1 ? "" : "s"}` : "";
 }
 
-function renderTickets(tickets) {
-  const isNew = newChecker("tickets");
-  $("tickets-list").replaceChildren(
+function renderTickets(listId, countId, tickets, emptyText, widgetId) {
+  const isNew = newChecker(widgetId);
+  $(listId).replaceChildren(
     ...(tickets.length
       ? tickets.map((t) => itemRow(t, { ticket: true, isNew: isNew(t) }))
-      : [el("li", { className: "empty" }, "No open issues assigned to you.")])
+      : [el("li", { className: "empty" }, emptyText)])
   );
-  $("tickets-count").textContent = String(tickets.length);
+  $(countId).textContent = String(tickets.length);
 }
 
 // ---------- at a glance ----------
@@ -211,6 +218,8 @@ function renderPlaceholder(text) {
     ["mine-list", "mine-count"],
     ["mentioned-list", "mentioned-count"],
     ["tickets-list", "tickets-count"],
+    ["created-list", "created-count"],
+    ["involved-list", "involved-count"],
   ]) {
     const list = $(listId);
     if (!list) continue; // team-list/team-count are removed entirely when not part of a team
@@ -229,7 +238,9 @@ function renderData(data, settings) {
   }
   renderList("mine-list", "mine-count", data.mine, "You have no open PRs.");
   renderList("mentioned-list", "mentioned-count", data.mentioned, "No open PRs mention you.");
-  renderTickets(data.tickets ?? []);
+  renderTickets("tickets-list", "tickets-count", data.tickets ?? [], "No open issues assigned to you.", "tickets");
+  renderTickets("created-list", "created-count", data.created ?? [], "No open issues created by you.");
+  renderTickets("involved-list", "involved-count", data.involved ?? [], "No open issues involve you.");
   renderGlance(data, settings);
   markSeenSoon();
 }
@@ -260,24 +271,30 @@ function settingsLink(text = "Open Settings") {
 
 // ---------- data ----------
 
+function fetchIssues(qualifier, settings) {
+  return settings.useProjects
+    ? getIssuesWithStatus(qualifier, settings.token, {
+        statusField: settings.projectStatusField,
+        projectName: settings.projectName,
+      })
+    : searchOpenIssues(qualifier, settings.token);
+}
+
 async function fetchAll(settings) {
   const me = await getCurrentUser(settings.token);
   const teammates = settings.excludeSelfFromTeam
     ? settings.teammates.filter((u) => u.toLowerCase() !== me.login.toLowerCase())
     : settings.teammates;
 
-  const [mine, mentioned, team, tickets] = await Promise.all([
+  const [mine, mentioned, team, tickets, created, involved] = await Promise.all([
     getMyPRs(settings.token),
     getMentionedPRs(settings.token),
     settings.isPartOfTeam ? getTeamPRs(teammates, settings.token, { org: settings.org }) : Promise.resolve([]),
-    settings.useProjects
-      ? getMyTicketsWithStatus(settings.token, {
-          statusField: settings.projectStatusField,
-          projectName: settings.projectName,
-        })
-      : getMyTickets(settings.token),
+    fetchIssues("assignee:@me", settings),
+    fetchIssues("author:@me", settings),
+    fetchIssues("involves:@me", settings),
   ]);
-  return { login: me.login, mine, mentioned, team, tickets };
+  return { login: me.login, mine, mentioned, team, tickets, created, involved };
 }
 
 async function refresh(settings, { force = false } = {}) {
@@ -301,26 +318,28 @@ async function refresh(settings, { force = false } = {}) {
 
 // ---------- tabs ----------
 
-/** Team PRs / My PRs tabs. Always opens on Team PRs; switching is purely local. */
+/** Each tablist (PR tabs, Issue tabs) switches independently; switching is purely local. */
 function setupTabs() {
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const select = (tab) => {
-    for (const t of tabs) {
-      const selected = t === tab;
-      t.setAttribute("aria-selected", String(selected));
-      t.tabIndex = selected ? 0 : -1;
-      $(t.getAttribute("aria-controls")).hidden = !selected;
+  for (const tablist of document.querySelectorAll('[role="tablist"]')) {
+    const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+    const select = (tab) => {
+      for (const t of tabs) {
+        const selected = t === tab;
+        t.setAttribute("aria-selected", String(selected));
+        t.tabIndex = selected ? 0 : -1;
+        $(t.getAttribute("aria-controls")).hidden = !selected;
+      }
+    };
+    for (const tab of tabs) {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+        const step = e.key === "ArrowRight" ? 1 : -1;
+        const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
+        select(next);
+        next.focus();
+      });
     }
-  };
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => select(tab));
-    tab.addEventListener("keydown", (e) => {
-      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-      const step = e.key === "ArrowRight" ? 1 : -1;
-      const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length];
-      select(next);
-      next.focus();
-    });
   }
 }
 
@@ -439,8 +458,14 @@ async function main() {
 
   setInterval(renderUpdated, 60_000);
 
-  // Caches written before tickets/mentions existed are missing those keys; refresh those straight away.
-  if (isStale(cached, settings.ttlMinutes) || !cached?.data?.tickets || !cached?.data?.mentioned) {
+  // Caches written before these fields existed are missing those keys; refresh those straight away.
+  if (
+    isStale(cached, settings.ttlMinutes) ||
+    !cached?.data?.tickets ||
+    !cached?.data?.mentioned ||
+    !cached?.data?.created ||
+    !cached?.data?.involved
+  ) {
     await refresh(settings, { force: !cached });
   }
 }

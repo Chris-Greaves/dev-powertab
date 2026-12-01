@@ -43,9 +43,21 @@
       <ul class="pr-list" id="mine-list" role="tabpanel" aria-labelledby="tab-mine" hidden></ul>
       <ul class="pr-list" id="mentioned-list" role="tabpanel" aria-labelledby="tab-mentioned" hidden></ul>
     </section>
-    <section class="panel" aria-labelledby="tickets-heading">
-      <h2 id="tickets-heading">My tickets <span class="count" id="tickets-count"></span></h2>
-      <ul class="pr-list" id="tickets-list"></ul>
+    <section class="panel" aria-label="Issues">
+      <div class="tabs" role="tablist" aria-label="Issues">
+        <button id="tab-assigned" class="tab" type="button" role="tab" aria-selected="true" aria-controls="tickets-list">
+          Assigned to me <span class="count" id="tickets-count"></span>
+        </button>
+        <button id="tab-created" class="tab" type="button" role="tab" aria-selected="false" aria-controls="created-list" tabindex="-1">
+          Created by me <span class="count" id="created-count"></span>
+        </button>
+        <button id="tab-involved" class="tab" type="button" role="tab" aria-selected="false" aria-controls="involved-list" tabindex="-1">
+          Involves me <span class="count" id="involved-count"></span>
+        </button>
+      </div>
+      <ul class="pr-list" id="tickets-list" role="tabpanel" aria-labelledby="tab-assigned"></ul>
+      <ul class="pr-list" id="created-list" role="tabpanel" aria-labelledby="tab-created" hidden></ul>
+      <ul class="pr-list" id="involved-list" role="tabpanel" aria-labelledby="tab-involved" hidden></ul>
     </section>
   </main>
 </body>
