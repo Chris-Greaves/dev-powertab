@@ -1,3 +1,4 @@
+import "./lib/browser-shim.js";
 import { getSettings, saveSettings, parseUsernames } from "./lib/settings.js";
 import { clearCache } from "./lib/cache.js";
 import { checkAccess, requiredAccess } from "./lib/access.js";

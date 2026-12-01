@@ -1,3 +1,4 @@
+import "./lib/browser-shim.js";
 import { getSettings } from "./lib/settings.js";
 import {
   readCache,
@@ -374,7 +375,7 @@ function siteTile(site) {
   );
 }
 
-/** Same frequent + pinned sites Firefox shows on its own new tab page. Local only, no API cost. */
+/** Same frequent + pinned sites the browser's own new tab page shows. Local only, no API cost. */
 async function renderTopSites() {
   try {
     const sites = await browser.topSites.get({ newtab: true, includeFavicon: true });

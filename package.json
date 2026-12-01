@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Firefox new tab page for developers: team PRs, my PRs and top sites.",
+  "description": "New tab page for developers: team PRs, my PRs and top sites.",
   "scripts": {
     "start": "web-ext run",
     "lint": "web-ext lint",
