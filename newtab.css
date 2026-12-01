@@ -142,7 +142,7 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .widget-change.up { color: var(--link); font-weight: 600; }
 .widget-change.down { color: var(--muted); font-weight: 600; }
 
-/* PRs on the left (wider), tickets on the right; stacked on narrow screens. */
+/* PRs on the left (wider), issues on the right; stacked on narrow screens. */
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);

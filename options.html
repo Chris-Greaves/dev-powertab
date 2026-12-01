@@ -106,17 +106,17 @@
 
       <fieldset id="projects-settings" class="sub-settings" hidden>
         <legend>GitHub Projects</legend>
-        <p class="hint">Tickets will show their status from your project boards. This uses GitHub's GraphQL API, and a fine-grained token also needs the organisation permission <em>Projects: Read-only</em>. Without it, tickets still load but show no status.</p>
+        <p class="hint">Issues will show their status from your project boards. This uses GitHub's GraphQL API, and a fine-grained token also needs the organisation permission <em>Projects: Read-only</em>. Without it, issues still load but show no status.</p>
 
         <label>
           Status field name
-          <span class="hint">The single-select field on your board that holds the ticket's column. GitHub's default is <code>Status</code>.</span>
+          <span class="hint">The single-select field on your board that holds the issue's column. GitHub's default is <code>Status</code>.</span>
           <input id="status-field" type="text" spellcheck="false" placeholder="Status">
         </label>
 
         <label>
           Project name (optional)
-          <span class="hint">Only show status from the board with this exact title. Leave blank to show a badge for every board the ticket is on.</span>
+          <span class="hint">Only show status from the board with this exact title. Leave blank to show a badge for every board the issue is on.</span>
           <input id="project-name" type="text" spellcheck="false">
         </label>
       </fieldset>

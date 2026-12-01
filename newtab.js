@@ -80,7 +80,7 @@ function labelBadge({ name, color }) {
   );
 }
 
-/** A ticket's column on a GitHub Projects board, coloured like the board shows it. */
+/** An issue's column on a GitHub Projects board, coloured like the board shows it. */
 function statusBadge({ project, name, color }) {
   const badge = labelBadge({ name, color });
   badge.classList.add("status");
@@ -94,17 +94,17 @@ function linkOrText(href, text) {
 }
 
 /**
- * One row for a PR or a ticket. PRs show the author's avatar and when they were
- * opened; tickets are all assigned to you, so they skip the avatar and show
- * when they were last updated instead.
+ * One row for a PR or an issue. PRs show the author's avatar and when they were
+ * opened; issues are all about you (assigned/created/involved), so they skip
+ * the avatar and show when they were last updated instead.
  */
-function itemRow(pr, { ticket = false, isNew = false } = {}) {
-  const timeField = ticket ? pr.updatedAt : pr.createdAt;
+function itemRow(pr, { issue = false, isNew = false } = {}) {
+  const timeField = issue ? pr.updatedAt : pr.createdAt;
   const avatar = safeAvatarUrl(pr.avatar);
   return el(
     "li",
-    { className: ["pr", ticket && "no-avatar", isNew && "new"].filter(Boolean).join(" ") },
-    ticket
+    { className: ["pr", issue && "no-avatar", isNew && "new"].filter(Boolean).join(" ") },
+    issue
       ? null
       : avatar
         ? el("img", { className: "avatar", src: avatar, alt: pr.author, title: pr.author, loading: "lazy" })
@@ -124,7 +124,7 @@ function itemRow(pr, { ticket = false, isNew = false } = {}) {
         "div",
         { className: "pr-meta" },
         linkOrText(repoUrl(pr.repo), pr.repo),
-        ticket ? ` #${pr.number} · updated ` : ` #${pr.number} · ${pr.author} · `,
+        issue ? ` #${pr.number} · updated ` : ` #${pr.number} · ${pr.author} · `,
         el("time", { datetime: timeField, title: new Date(timeField).toLocaleString() }, relativeTime(timeField)),
         pr.comments ? ` · 💬 ${pr.comments}` : ""
       ),
@@ -157,14 +157,14 @@ function renderList(listId, countId, allPrs, emptyText, widgetId) {
   $(countId).title = hidden ? `${hidden} hidden draft${hidden === 1 ? "" : "s"}` : "";
 }
 
-function renderTickets(listId, countId, tickets, emptyText, widgetId) {
+function renderIssues(listId, countId, issues, emptyText, widgetId) {
   const isNew = newChecker(widgetId);
   $(listId).replaceChildren(
-    ...(tickets.length
-      ? tickets.map((t) => itemRow(t, { ticket: true, isNew: isNew(t) }))
+    ...(issues.length
+      ? issues.map((i) => itemRow(i, { issue: true, isNew: isNew(i) }))
       : [el("li", { className: "empty" }, emptyText)])
   );
-  $(countId).textContent = String(tickets.length);
+  $(countId).textContent = String(issues.length);
 }
 
 // ---------- at a glance ----------
@@ -217,7 +217,7 @@ function renderPlaceholder(text) {
     ["team-list", "team-count"],
     ["mine-list", "mine-count"],
     ["mentioned-list", "mentioned-count"],
-    ["tickets-list", "tickets-count"],
+    ["assigned-list", "assigned-count"],
     ["created-list", "created-count"],
     ["involved-list", "involved-count"],
   ]) {
@@ -238,9 +238,9 @@ function renderData(data, settings) {
   }
   renderList("mine-list", "mine-count", data.mine, "You have no open PRs.");
   renderList("mentioned-list", "mentioned-count", data.mentioned, "No open PRs mention you.");
-  renderTickets("tickets-list", "tickets-count", data.tickets ?? [], "No open issues assigned to you.", "tickets");
-  renderTickets("created-list", "created-count", data.created ?? [], "No open issues created by you.");
-  renderTickets("involved-list", "involved-count", data.involved ?? [], "No open issues involve you.");
+  renderIssues("assigned-list", "assigned-count", data.assigned ?? [], "No open issues assigned to you.", "assigned");
+  renderIssues("created-list", "created-count", data.created ?? [], "No open issues created by you.");
+  renderIssues("involved-list", "involved-count", data.involved ?? [], "No open issues involve you.");
   renderGlance(data, settings);
   markSeenSoon();
 }
@@ -286,7 +286,7 @@ async function fetchAll(settings) {
     ? settings.teammates.filter((u) => u.toLowerCase() !== me.login.toLowerCase())
     : settings.teammates;
 
-  const [mine, mentioned, team, tickets, created, involved] = await Promise.all([
+  const [mine, mentioned, team, assigned, created, involved] = await Promise.all([
     getMyPRs(settings.token),
     getMentionedPRs(settings.token),
     settings.isPartOfTeam ? getTeamPRs(teammates, settings.token, { org: settings.org }) : Promise.resolve([]),
@@ -294,7 +294,7 @@ async function fetchAll(settings) {
     fetchIssues("author:@me", settings),
     fetchIssues("involves:@me", settings),
   ]);
-  return { login: me.login, mine, mentioned, team, tickets, created, involved };
+  return { login: me.login, mine, mentioned, team, assigned, created, involved };
 }
 
 async function refresh(settings, { force = false } = {}) {
@@ -461,7 +461,7 @@ async function main() {
   // Caches written before these fields existed are missing those keys; refresh those straight away.
   if (
     isStale(cached, settings.ttlMinutes) ||
-    !cached?.data?.tickets ||
+    !cached?.data?.assigned ||
     !cached?.data?.mentioned ||
     !cached?.data?.created ||
     !cached?.data?.involved
