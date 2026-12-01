@@ -7,10 +7,21 @@
   "scripts": {
     "start": "web-ext run",
     "lint": "web-ext lint",
-    "build": "web-ext build --overwrite-dest"
+    "build": "web-ext build --overwrite-dest",
+    "sign": "web-ext sign --channel=listed --amo-metadata=amo-metadata.json"
   },
   "webExt": {
-    "ignoreFiles": ["package.json", "package-lock.json", "README.md", ".VERSION"]
+    "ignoreFiles": [
+      "package.json",
+      "package-lock.json",
+      "README.md",
+      ".VERSION",
+      "amo-metadata.json",
+      "PRIVACY.md",
+      "LICENSE",
+      ".amo-upload-uuid",
+      "tmp"
+    ]
   },
   "devDependencies": {
     "web-ext": "10.8.0"
