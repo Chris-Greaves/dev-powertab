@@ -27,13 +27,14 @@
   <section id="glance" class="glance" aria-label="At a glance"></section>
 
   <main class="columns">
-    <section class="panel" aria-label="Pull requests">
+    <section class="panel" aria-labelledby="prs-heading">
+      <h2 id="prs-heading">Pull requests</h2>
       <div class="tabs" role="tablist" aria-label="Pull requests">
         <button id="tab-team" class="tab" type="button" role="tab" aria-selected="true" aria-controls="team-list">
           Team PRs <span class="count" id="team-count"></span>
         </button>
         <button id="tab-mine" class="tab" type="button" role="tab" aria-selected="false" aria-controls="mine-list" tabindex="-1">
-          My PRs <span class="count" id="mine-count"></span>
+          Mine <span class="count" id="mine-count"></span>
         </button>
         <button id="tab-mentioned" class="tab" type="button" role="tab" aria-selected="false" aria-controls="mentioned-list" tabindex="-1">
           Mentioned <span class="count" id="mentioned-count"></span>
@@ -43,7 +44,8 @@
       <ul class="pr-list" id="mine-list" role="tabpanel" aria-labelledby="tab-mine" hidden></ul>
       <ul class="pr-list" id="mentioned-list" role="tabpanel" aria-labelledby="tab-mentioned" hidden></ul>
     </section>
-    <section class="panel" aria-label="Issues">
+    <section class="panel" aria-labelledby="issues-heading">
+      <h2 id="issues-heading">Issues</h2>
       <div class="tabs" role="tablist" aria-label="Issues">
         <button id="tab-assigned" class="tab" type="button" role="tab" aria-selected="true" aria-controls="assigned-list">
           Assigned to me <span class="count" id="assigned-count"></span>

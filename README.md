@@ -5,7 +5,7 @@
 A Firefox extension that replaces the new tab page with a dashboard showing:
 
 - **At a glance**: headline counts for Team PRs and My issues, with how much each has gone up or down since you last looked at a new tab (hover for how many are new and how many have gone). The new ones are marked **New** in the lists
-- **Pull requests**: three tabs — **Team PRs** (open pull requests by your configured teammates, newest first; only shown if you turn on **Are you part of a team?** in Settings), **My PRs** (your own open pull requests) and **Mentioned** (open pull requests that @mention you)
+- **Pull requests**: three tabs — **Team PRs** (open pull requests by your configured teammates, newest first; only shown if you turn on **Are you part of a team?** in Settings), **Mine** (your own open pull requests) and **Mentioned** (open pull requests that @mention you)
 - **Issues**: three tabs — **Assigned to me**, **Created by me** and **Involves me**, each open GitHub issues sorted by most recently updated. If you turn on **Do you use GitHub Projects?** in Settings, each issue also shows its status from your project boards. That's fetched with GraphQL and needs the *Projects: Read-only* organisation permission on your token.
 - **Top sites**: a row of your frequent and pinned sites, the same ones Firefox's own new tab shows. This uses the `topSites` permission, which Firefox lists as access to browsing history. The data stays on your machine.
 
