@@ -35,9 +35,13 @@
         <button id="tab-mine" class="tab" type="button" role="tab" aria-selected="false" aria-controls="mine-list" tabindex="-1">
           My PRs <span class="count" id="mine-count"></span>
         </button>
+        <button id="tab-mentioned" class="tab" type="button" role="tab" aria-selected="false" aria-controls="mentioned-list" tabindex="-1">
+          Mentioned <span class="count" id="mentioned-count"></span>
+        </button>
       </div>
       <ul class="pr-list" id="team-list" role="tabpanel" aria-labelledby="tab-team"></ul>
       <ul class="pr-list" id="mine-list" role="tabpanel" aria-labelledby="tab-mine" hidden></ul>
+      <ul class="pr-list" id="mentioned-list" role="tabpanel" aria-labelledby="tab-mentioned" hidden></ul>
     </section>
     <section class="panel" aria-labelledby="tickets-heading">
       <h2 id="tickets-heading">My tickets <span class="count" id="tickets-count"></span></h2>

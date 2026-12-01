@@ -7,7 +7,7 @@ import {
   releaseRefreshLock,
   CACHE_STORAGE_KEY,
 } from "./lib/cache.js";
-import { getCurrentUser, getMyPRs, getTeamPRs, getMyTickets, getMyTicketsWithStatus } from "./lib/github.js";
+import { getCurrentUser, getMyPRs, getMentionedPRs, getTeamPRs, getMyTickets, getMyTicketsWithStatus } from "./lib/github.js";
 import { WIDGETS, compare, readSeen, writeSeen } from "./lib/glance.js";
 import { safeGitHubUrl, safeAvatarUrl, repoUrl } from "./lib/safe-url.js";
 
@@ -209,6 +209,7 @@ function renderPlaceholder(text) {
   for (const [listId, countId] of [
     ["team-list", "team-count"],
     ["mine-list", "mine-count"],
+    ["mentioned-list", "mentioned-count"],
     ["tickets-list", "tickets-count"],
   ]) {
     const list = $(listId);
@@ -227,6 +228,7 @@ function renderData(data, settings) {
     renderList("team-list", "team-count", data.team, teamEmpty, "team");
   }
   renderList("mine-list", "mine-count", data.mine, "You have no open PRs.");
+  renderList("mentioned-list", "mentioned-count", data.mentioned, "No open PRs mention you.");
   renderTickets(data.tickets ?? []);
   renderGlance(data, settings);
   markSeenSoon();
@@ -264,8 +266,9 @@ async function fetchAll(settings) {
     ? settings.teammates.filter((u) => u.toLowerCase() !== me.login.toLowerCase())
     : settings.teammates;
 
-  const [mine, team, tickets] = await Promise.all([
+  const [mine, mentioned, team, tickets] = await Promise.all([
     getMyPRs(settings.token),
+    getMentionedPRs(settings.token),
     settings.isPartOfTeam ? getTeamPRs(teammates, settings.token, { org: settings.org }) : Promise.resolve([]),
     settings.useProjects
       ? getMyTicketsWithStatus(settings.token, {
@@ -274,7 +277,7 @@ async function fetchAll(settings) {
         })
       : getMyTickets(settings.token),
   ]);
-  return { login: me.login, mine, team, tickets };
+  return { login: me.login, mine, mentioned, team, tickets };
 }
 
 async function refresh(settings, { force = false } = {}) {
@@ -436,8 +439,8 @@ async function main() {
 
   setInterval(renderUpdated, 60_000);
 
-  // Caches written before tickets existed have no `tickets` key; refresh those straight away.
-  if (isStale(cached, settings.ttlMinutes) || !cached?.data?.tickets) {
+  // Caches written before tickets/mentions existed are missing those keys; refresh those straight away.
+  if (isStale(cached, settings.ttlMinutes) || !cached?.data?.tickets || !cached?.data?.mentioned) {
     await refresh(settings, { force: !cached });
   }
 }
