@@ -5,7 +5,8 @@
   "description": "A developer new tab page: your team's open GitHub pull requests, your own PRs and your top sites.",
   "icons": {
     "48": "icons/icon.png",
-    "96": "icons/icon.png"
+    "96": "icons/icon.png",
+    "128": "icons/icon.128.png"
   },
   "chrome_url_overrides": {
     "newtab": "newtab.html"
