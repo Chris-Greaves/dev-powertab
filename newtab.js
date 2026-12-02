@@ -18,6 +18,7 @@ import {
 } from "./lib/github.js";
 import { WIDGETS, compare, readSeen, writeSeen } from "./lib/glance.js";
 import { safeGitHubUrl, safeAvatarUrl, repoUrl } from "./lib/safe-url.js";
+import { buildDemoData } from "./lib/fixtures.js"; // screenshots-demo-data branch only — do not merge
 
 const $ = (id) => document.getElementById(id);
 
@@ -282,6 +283,10 @@ function fetchIssues(qualifier, settings) {
 }
 
 async function fetchAll(settings) {
+  // Fabricated data for store-listing screenshots — skips the real GitHub calls
+  // entirely so no real PRs/issues are ever fetched or shown.
+  return buildDemoData();
+
   const me = await getCurrentUser(settings.token);
   const teammates = settings.excludeSelfFromTeam
     ? settings.teammates.filter((u) => u.toLowerCase() !== me.login.toLowerCase())
