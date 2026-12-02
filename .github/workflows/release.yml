@@ -1,0 +1,111 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+      version: ${{ steps.next-semver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # next-semver needs full history
+          fetch-tags: true
+
+      - name: Determine next version
+        id: next-semver
+        uses: Chris-Greaves/next-semver@v1
+
+      - name: Check whether this version was already released
+        id: check
+        run: |
+          if git rev-parse "v${{ steps.next-semver.outputs.version }}" >/dev/null 2>&1; then
+            echo "No new release-worthy commits since v${{ steps.next-semver.outputs.version }}."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node.js
+        if: steps.check.outputs.skip == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        if: steps.check.outputs.skip == 'false'
+        run: npm ci
+
+      - name: Lint
+        if: steps.check.outputs.skip == 'false'
+        run: npm run lint
+
+      - name: Bump manifest version
+        if: steps.check.outputs.skip == 'false'
+        run: |
+          jq --arg v "${{ steps.next-semver.outputs.version }}" '.version = $v' manifest.json > manifest.json.tmp
+          mv manifest.json.tmp manifest.json
+
+      - name: Build
+        if: steps.check.outputs.skip == 'false'
+        run: npm run build
+
+      - name: Commit version bump
+        if: steps.check.outputs.skip == 'false'
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          git commit -m "chore(release): v${{ steps.next-semver.outputs.version }}"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub release
+        if: steps.check.outputs.skip == 'false'
+        id: release
+        uses: Chris-Greaves/release-github@v1
+        with:
+          tag: v${{ steps.next-semver.outputs.version }}
+          commit: ${{ steps.commit.outputs.sha }}
+          generate-notes: true
+          latest: true
+
+      - name: Upload build artifact
+        if: steps.check.outputs.skip == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${{ steps.next-semver.outputs.version }}" web-ext-artifacts/*.zip
+
+  publish-firefox:
+    needs: release
+    if: needs.release.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ needs.release.outputs.version }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sign and publish to Firefox Add-ons
+        env:
+          AMO_API_USERNAME: ${{ secrets.AMO_API_USERNAME }}
+          AMO_API_PASSWORD: ${{ secrets.AMO_API_PASSWORD }}
+        run: npm run sign -- --api-key="$AMO_API_USERNAME" --api-secret="$AMO_API_PASSWORD" --approval-timeout=0
