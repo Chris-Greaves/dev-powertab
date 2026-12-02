@@ -107,5 +107,5 @@ jobs:
       - name: Sign and publish to Firefox Add-ons
         env:
           AMO_API_USERNAME: ${{ secrets.AMO_API_USERNAME }}
-          AMO_API_PASSWORD: ${{ secrets.AMO_API_PASSWORD }}
-        run: npm run sign -- --api-key="$AMO_API_USERNAME" --api-secret="$AMO_API_PASSWORD" --approval-timeout=0
+          AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: npm run sign -- --api-key="$AMO_API_USERNAME" --api-secret="$AMO_API_SECRET" --approval-timeout=0
