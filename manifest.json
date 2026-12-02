@@ -15,14 +15,21 @@
     "page": "options.html",
     "open_in_tab": true
   },
-  "permissions": ["storage", "topSites"],
-  "host_permissions": ["https://api.github.com/*"],
+  "permissions": [
+    "storage",
+    "topSites"
+  ],
+  "host_permissions": [
+    "https://api.github.com/*"
+  ],
   "browser_specific_settings": {
     "gecko": {
       "id": "developer-powertab@Chris-Greaves",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
-        "required": ["none"]
+        "required": [
+          "none"
+        ]
       }
     }
   }
