@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Developer Powertab",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A developer new tab page: your team's open GitHub pull requests, your own PRs and your top sites.",
   "icons": {
     "48": "icons/icon.png",
