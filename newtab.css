@@ -228,6 +228,8 @@ button:disabled { opacity: 0.6; cursor: progress; }
 /* New since you last looked: an accent bar on the row and a filled badge. */
 .pr-list li.pr.new { box-shadow: inset 3px 0 0 var(--accent); }
 .badge.new { background: var(--accent); border-color: var(--accent); color: #ffffff; font-weight: 600; }
+.badge.approved { border-color: #1a7f37; color: #1a7f37; font-weight: 600; }
+.badge.changes-requested { border-color: #cf222e; color: #cf222e; font-weight: 600; }
 .labels { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
 .labels .badge { margin-left: 0; }
 

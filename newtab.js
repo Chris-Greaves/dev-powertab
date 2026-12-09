@@ -119,6 +119,8 @@ function itemRow(pr, { issue = false, isNew = false } = {}) {
         linkOrText(safeGitHubUrl(pr.url), pr.title),
         isNew && el("span", { className: "badge new", title: "New since you last looked" }, "New"),
         pr.draft && el("span", { className: "badge" }, "Draft"),
+        pr.reviewDecision === "APPROVED" && el("span", { className: "badge approved" }, "Approved"),
+        pr.reviewDecision === "CHANGES_REQUESTED" && el("span", { className: "badge changes-requested" }, "Changes requested"),
         ...(pr.statuses || []).map(statusBadge)
       ),
       el(
